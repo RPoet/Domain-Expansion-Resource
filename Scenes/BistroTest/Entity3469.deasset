@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Bistro_Research_Interior_Paris_LiquorBottle_3036</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity2487.deasset</parentAssetPath>
+  <positionX>-454.875000</positionX>
+  <positionY>-36.640663</positionY>
+  <positionZ>-468.039764</positionZ>
+  <rotationPitch>-0.492616</rotationPitch>
+  <rotationYaw>-0.447812</rotationYaw>
+  <rotationRoll>0.891987</rotationRoll>
+  <scaleX>1.877683</scaleX>
+  <scaleY>1.877683</scaleY>
+  <scaleZ>1.877683</scaleZ>
+</deasset>

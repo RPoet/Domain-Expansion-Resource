@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Wine_Glass11</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity2604.deasset</parentAssetPath>
+  <positionX>-311.740448</positionX>
+  <positionY>-16.642313</positionY>
+  <positionZ>17.207153</positionZ>
+  <rotationPitch>3.141593</rotationPitch>
+  <rotationYaw>2.601497</rotationYaw>
+  <rotationRoll>0.000000</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

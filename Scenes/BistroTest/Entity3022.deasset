@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Bistro_Research_Interior_Glass_Beer_1631</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity2487.deasset</parentAssetPath>
+  <positionX>362.272430</positionX>
+  <positionY>69.862770</positionY>
+  <positionZ>-45.585003</positionZ>
+  <rotationPitch>1.570796</rotationPitch>
+  <rotationYaw>-5.324250</rotationYaw>
+  <rotationRoll>-0.000000</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

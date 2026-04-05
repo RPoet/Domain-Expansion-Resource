@@ -1,0 +1,777 @@
+﻿
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Graphics Runtime Architecture Report 2026 - Descriptor/PSO/Shader/Memory</title>
+<style>
+:root {
+  --bg: #f5f7fb;
+  --panel: #ffffff;
+  --panel2: #f8fbff;
+  --text: #141923;
+  --muted: #4f5b71;
+  --accent: #0059d6;
+  --warn: #7a4d00;
+  --line: #cfd7e6;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+  background: #f5f7fb;
+  color: #141923;
+  color: var(--text, #141923);
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+header {
+  padding: 40px 48px 24px;
+  border-bottom: 1px solid var(--line, #cfd7e6);
+  background: #ffffff;
+}
+h1 { margin: 0 0 12px; font-size: 32px; }
+h2 { margin: 0 0 14px; font-size: 24px; }
+h3 { margin: 24px 0 10px; font-size: 18px; }
+p, li, th, td { color: var(--text, #141923); }
+.meta { color: var(--muted, #4f5b71); font-size: 14px; }
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.panel {
+  background: var(--panel, #ffffff);
+  border: 1px solid var(--line, #cfd7e6);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.panel.alt { background: var(--panel2, #f8fbff); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 14px;
+}
+th, td {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  vertical-align: top;
+}
+th {
+  background: #edf2fb;
+  text-align: left;
+}
+code {
+  color: #00315e;
+  background: #eef4ff;
+  border: 1px solid #c7d9ff;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.cite { color: var(--accent, #0059d6); font-size: 13px; }
+.warn { color: var(--warn, #7a4d00); }
+.toc a {
+  color: var(--accent, #0059d6);
+  text-decoration: none;
+}
+.toc a:hover { text-decoration: underline; }
+.footnote a {
+  color: var(--accent, #0059d6);
+  text-decoration: none;
+}
+.small { font-size: 13px; color: var(--muted, #4f5b71); }
+.kpi {
+  display: inline-block;
+  border: 1px solid var(--line, #cfd7e6);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 4px 6px 4px 0;
+  background: #eef4ff;
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>그래픽스 런타임 설계 리포트 (2026-02)</h1>
+  <div class="meta">주제: Descriptor Heap/Set 관리, PSO 관리, Shader 관리, GPU Memory Sub-Allocation + Defragmentation</div>
+  <div class="meta">목표: 코드 없이도 구현 클래스/책임/수명주기/운영정책을 바로 설계할 수 있는 수준의 상세 문서</div>
+  <div class="meta">기준일: 2026-02-22</div>
+</header>
+
+<main>
+  <section class="panel toc">
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#scope">범위, 전제, 산출물 형태</a></li>
+      <li><a href="#api-snapshot">최신 API 스냅샷 (DX12/Vulkan/Metal)</a></li>
+      <li><a href="#principles">핵심 설계 원칙</a></li>
+      <li><a href="#descriptor">Descriptor 시스템 상세 설계</a></li>
+      <li><a href="#pso">PSO 시스템 상세 설계</a></li>
+      <li><a href="#shader">Shader 시스템 상세 설계</a></li>
+      <li><a href="#memory">GPU 메모리 할당 시스템 상세 설계</a></li>
+      <li><a href="#defrag">Defragmentation 정책/알고리즘/운영</a></li>
+      <li><a href="#telemetry">운영 텔레메트리와 Fail-Fast 기준</a></li>
+      <li><a href="#roadmap">실행 로드맵 (구현 순서)</a></li>
+      <li><a href="#checklist">구현 체크리스트</a></li>
+      <li><a href="#sources">참고 소스</a></li>
+    </ol>
+  </section>
+
+  <section id="scope" class="panel">
+    <h2>1. 범위, 전제, 산출물 형태</h2>
+    <p>본 문서는 엔진 런타임에서 실제 구현해야 할 관리 시스템을 <b>클래스 책임 단위</b>로 정의한다. 언어/API 바인딩 코드는 제외하고, 설계와 운영 정책을 구현 가능한 수준으로 고정한다.</p>
+    <h3>포함 범위</h3>
+    <ul>
+      <li>Descriptor (DX12 Descriptor Heap, Vulkan Descriptor Set/Descriptor Buffer, Metal Argument Buffer) 정책</li>
+      <li>PSO (Graphics/Compute/RT 파이프라인 객체 생성/캐시/재사용) 정책</li>
+      <li>Shader (소스-컴파일-리플렉션-변형-배포-핫리로드) 정책</li>
+      <li>GPU 메모리 (Heap/Block Sub-Allocation, Residency, Budget, Defragmentation) 정책</li>
+    </ul>
+    <h3>핵심 산출물 형태</h3>
+    <ul>
+      <li>각 시스템별 <code>Manager</code>, <code>Cache</code>, <code>Allocator</code>, <code>Compiler</code>, <code>Telemetry</code> 클래스 청사진</li>
+      <li>정량 임계치 기반의 fail-fast/경고 정책</li>
+      <li>디스크 캐시 키 설계와 버전 호환 정책</li>
+      <li>멀티 API 공통 레이어와 API 특화 레이어 경계 정의</li>
+    </ul>
+  </section>
+
+  <section id="api-snapshot" class="panel alt">
+    <h2>2. 최신 API 스냅샷 (2026-02)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>API</th>
+          <th>최신 상태 관점</th>
+          <th>Descriptor 관점</th>
+          <th>PSO 관점</th>
+          <th>Shader 관점</th>
+          <th>Memory 관점</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Direct3D 12</td>
+          <td>버전 번호보다 Feature/Agility 기반 확장 중심</td>
+          <td>CBV/SRV/UAV/Sampler Heap + Root Signature 바인딩</td>
+          <td>PSO + Pipeline Library + Cached Blob</td>
+          <td>DXIL, Shader Cache Session 활용</td>
+          <td>Committed/Placed/Reserved Resource + Residency API</td>
+        </tr>
+        <tr>
+          <td>Vulkan</td>
+          <td>Vulkan 1.4 계열 확장 채택 가속</td>
+          <td>Descriptor Set + Descriptor Indexing + Descriptor Buffer</td>
+          <td>Pipeline Cache + Pipeline Library + Shader Object</td>
+          <td>SPIR-V, specialization, runtime shader object</td>
+          <td>명시적 VkDeviceMemory, Memory Budget/Priority, Bind2</td>
+        </tr>
+        <tr>
+          <td>Metal</td>
+          <td>Metal 3/4 기능군 지속 확대</td>
+          <td>Argument Buffer/Argument Encoder</td>
+          <td>MTLRenderPipelineState + Binary Archive</td>
+          <td>MSL + function constants + library/archive</td>
+          <td>MTLHeap + Storage Mode(Private/Shared/Managed)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">근거: Microsoft Learn/Khronos Registry/Apple Developer <span class="cite">[S1][S2][S3][S8][S23][S25][S33][S36][S41]</span></p>
+  </section>
+
+  <section id="principles" class="panel">
+    <h2>3. 핵심 설계 원칙</h2>
+    <ul>
+      <li><b>Thin but Explicit</b>: 공통 레이어는 얇게, 수명주기/소유권/동기화는 명시적으로.</li>
+      <li><b>Deterministic Runtime</b>: 프레임 중 동적 생성의 worst-case를 예산으로 제어.</li>
+      <li><b>Data-driven</b>: Descriptor Layout, PSO Key, Shader Variant, Memory Class를 데이터로 고정.</li>
+      <li><b>Fail-fast</b>: 계약 위반(layout mismatch, stale handle, reflection mismatch)은 즉시 실패.</li>
+    </ul>
+  </section>
+
+  <section id="descriptor" class="panel alt">
+    <h2>4. Descriptor 시스템 상세 설계</h2>
+    <h3>4.1 API 개념 대응</h3>
+    <table>
+      <thead>
+        <tr><th>공통 개념</th><th>DX12</th><th>Vulkan</th><th>Metal</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>리소스 바인딩 슬롯 정의</td>
+          <td>Root Signature + Descriptor Table</td>
+          <td>Descriptor Set Layout / Pipeline Layout</td>
+          <td>Argument Buffer Layout / Argument Encoder</td>
+        </tr>
+        <tr>
+          <td>실체 메모리</td>
+          <td>Descriptor Heap(CPU/GPU visible)</td>
+          <td>Descriptor Pool 또는 Descriptor Buffer</td>
+          <td>Argument Buffer (MTLBuffer 내부)</td>
+        </tr>
+        <tr>
+          <td>프레임별 동적 갱신</td>
+          <td>CPU heap -> GPU visible heap copy</td>
+          <td>vkUpdateDescriptorSets 또는 descriptor buffer write</td>
+          <td>encoder set, buffer write</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small cite">[S1][S2][S3][S4][S8][S9][S10][S11][S38]</p>
+
+    <h3>4.2 목표 운영 모델</h3>
+    <ul>
+      <li><b>Persistent Descriptor Arena</b>: 장수명(Material/Texture/Sampler)용.</li>
+      <li><b>Frame Descriptor Arena</b>: 단수명(FrameGraph pass-local)용, 프레임 종료 시 일괄 재사용.</li>
+      <li><b>Bindless Table</b>: 대규모 SRV/UAV 인덱싱용.</li>
+      <li><b>Patch List</b>: 실제 GPU-visible 반영이 필요한 변경만 모아서 배치 복사.</li>
+    </ul>
+    <h3>4.3 클래스 청사진 (코드 없이 책임 명세)</h3>
+    <table>
+      <thead>
+        <tr><th>클래스</th><th>핵심 책임</th><th>핵심 데이터</th><th>핵심 연산</th><th>스레드/동기화</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>DescriptorSchemaRegistry</code></td>
+          <td>엔진 표준 바인딩 스키마 등록/버전관리</td>
+          <td>schemaId, set/binding map, stage mask</td>
+          <td>registerSchema, freeze, validateCompatibility</td>
+          <td>초기화 단계 단일 스레드, 런타임 read-only lock-free</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorLayoutCompiler</code></td>
+          <td>스키마를 API별 레이아웃 객체로 컴파일</td>
+          <td>DX12 root params, Vk set layouts, Metal arg layouts</td>
+          <td>buildLayout, hashLayout, serializeLayout</td>
+          <td>백그라운드 컴파일 가능</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorArenaAllocator</code></td>
+          <td>persistent/frame 영역의 슬롯 할당/회수</td>
+          <td>heap pages, free lists, frame cursors</td>
+          <td>allocatePersistent, allocateFrame, retireFrame</td>
+          <td>frame arena는 TLS + frame fence 기반</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorWriteBatcher</code></td>
+          <td>write 요청 coalesce, 중복 제거</td>
+          <td>dirty ranges, pending writes</td>
+          <td>queueWrite, mergeRanges, flushWrites</td>
+          <td>worker submit + render thread commit</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorBindingPlan</code></td>
+          <td>PSO/Shader Reflection 기준 바인딩 플랜 생성</td>
+          <td>layout key, binding remap table</td>
+          <td>buildPlan, bindPlan, validatePlan</td>
+          <td>불변 데이터 공유</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorGarbageCollector</code></td>
+          <td>GPU 완료 fence 이후 슬롯 회수</td>
+          <td>retire queue(fence->alloc list)</td>
+          <td>retire, collect, compactFreeList</td>
+          <td>render thread 또는 maintenance thread</td>
+        </tr>
+        <tr>
+          <td><code>DescriptorValidationGate</code></td>
+          <td>layout mismatch/invalid index/freed handle 접근 검증</td>
+          <td>generation counters, debug label table</td>
+          <td>checkAlive, checkRange, failFast</td>
+          <td>debug/test only 강검증</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>4.4 성능 핵심 포인트</h3>
+    <ul>
+      <li>Descriptor write를 draw-call 단위로 하지 말고 pass 단위/배치 단위로 합친다.</li>
+      <li>GPU-visible 힙 전환 횟수는 프레임당 최소화한다(특히 DX12).</li>
+      <li>Vulkan Descriptor Buffer 경로를 지원하면 set/pool churn 비용을 줄일 수 있다.</li>
+      <li>Metal은 argument buffer 크기/정렬과 재기록 비용을 추적해야 한다.</li>
+    </ul>
+    <p class="small cite">[S4][S8][S9][S10][S11][S38]</p>
+
+    <h3>4.5 실패 시나리오와 정책</h3>
+    <ul>
+      <li>descriptor 해제 후 참조 -> generation mismatch 즉시 fail-fast.</li>
+      <li>shader layout과 bound layout 불일치 -> draw skip 금지, 즉시 실패 처리.</li>
+      <li>frame arena 오버런 -> emergency 확장 + 경고 + 텔레메트리 기록.</li>
+    </ul>
+  </section>
+
+  <section id="pso" class="panel">
+    <h2>5. PSO 시스템 상세 설계</h2>
+    <h3>5.1 API 기능 현실</h3>
+    <ul>
+      <li>DX12: PSO 생성비용이 크고 Pipeline Library/cached blob 활용이 핵심.</li>
+      <li>Vulkan: Pipeline Cache + Graphics Pipeline Library + Shader Object 조합으로 stutter 완화.</li>
+      <li>Metal: Pipeline State 생성 비용을 Binary Archive/사전 생성으로 완화.</li>
+    </ul>
+    <p class="small cite">[S5][S6][S7][S12][S13][S14][S15][S16][S34][S37]</p>
+
+    <h3>5.2 PSO 키 설계 (절대 충돌 회피 지향)</h3>
+    <p>PSO 키는 최소 아래 요소를 포함해야 한다. 해시 단독 보관 금지, 원본 필드 직렬화 문자열 동시 보관.</p>
+    <ul>
+      <li>Shader Variant IDs (VS/PS/CS/AS/MS 등)</li>
+      <li>Render Target format set + depth/stencil format</li>
+      <li>Raster/Blend/DepthStencil state</li>
+      <li>Vertex Input Signature(semantic/format/stride/instancing)</li>
+      <li>Topology class</li>
+      <li>Pipeline Layout/Root Signature key</li>
+      <li>Feature level / extension flags / compiler flags</li>
+      <li>GPU vendor/driver compatibility tag (디스크 캐시 분리용)</li>
+    </ul>
+
+    <h3>5.3 클래스 청사진</h3>
+    <table>
+      <thead>
+        <tr><th>클래스</th><th>핵심 책임</th><th>핵심 데이터</th><th>핵심 연산</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>PipelineKeyBuilder</code></td>
+          <td>모든 파이프라인 입력을 canonical key로 변환</td>
+          <td>sorted fields, deterministic serializer</td>
+          <td>buildGraphicsKey, buildComputeKey, toDebugString</td>
+        </tr>
+        <tr>
+          <td><code>PipelineCacheStore</code></td>
+          <td>메모리 L1 + 디스크 L2 캐시 관리</td>
+          <td>key->PSO handle, binary blob index</td>
+          <td>find, insert, loadDiskCache, saveDiskCache</td>
+        </tr>
+        <tr>
+          <td><code>PipelineCompilerQueue</code></td>
+          <td>동기/비동기 컴파일 스케줄링</td>
+          <td>priority queues, worker pools</td>
+          <td>enqueueCompile, pollReady, cancel</td>
+        </tr>
+        <tr>
+          <td><code>PipelineWarmupPlanner</code></td>
+          <td>로딩/씬전환 시 미리 컴파일할 키 선별</td>
+          <td>usage history, scene manifest</td>
+          <td>planWarmupSet, runBudgetedWarmup</td>
+        </tr>
+        <tr>
+          <td><code>PipelineFallbackResolver</code></td>
+          <td>미준비 PSO fallback 선택 정책</td>
+          <td>fallback graph</td>
+          <td>resolveFallback, enforceQualityTier</td>
+        </tr>
+        <tr>
+          <td><code>PipelineTelemetry</code></td>
+          <td>stutter/compile time/cache hit 측정</td>
+          <td>histogram, frame markers</td>
+          <td>recordCreateTime, recordHitMiss, emitReport</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>5.4 런타임 정책</h3>
+    <ul>
+      <li>Frame-Critical Path에서 신규 PSO 동기 생성 금지(기본).</li>
+      <li>디스크 캐시 키는 <code>api + vendor + device + driver + compiler + engineSchemaVersion</code> 포함.</li>
+      <li>캐시 무효화는 전체삭제보다 prefix namespace 버전 분리 권장.</li>
+      <li>pipeline library/cache load 실패는 fallback 제공, 원인 로깅 필수.</li>
+    </ul>
+
+    <h3>5.5 운영 KPI</h3>
+    <span class="kpi">PSO Cache Hit &gt; 95% (steady state)</span>
+    <span class="kpi">Frame-time compile spike = 0</span>
+    <span class="kpi">씬 로딩 후 3프레임 내 warmup 완료율 &gt; 99%</span>
+  </section>
+  <section id="shader" class="panel alt">
+    <h2>6. Shader 시스템 상세 설계</h2>
+    <h3>6.1 핵심 목표</h3>
+    <ul>
+      <li>셰이더 변경이 파이프라인/디스크캐시/리플렉션까지 일관성 있게 반영.</li>
+      <li>변형 폭발(permutation explosion) 통제.</li>
+      <li>런타임 로딩은 바이너리 우선, 소스 컴파일은 개발모드/빌드팜 경로로 분리.</li>
+    </ul>
+
+    <h3>6.2 컴파일 체계 권장</h3>
+    <table>
+      <thead>
+        <tr><th>단계</th><th>입력</th><th>출력</th><th>검증</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Frontend</td>
+          <td>HLSL/MSL/GLSL + variant defines</td>
+          <td>중간 바이너리(DXIL/SPIR-V/metallib)</td>
+          <td>컴파일 로그, 경고 정책</td>
+        </tr>
+        <tr>
+          <td>Reflection</td>
+          <td>바이너리 + debug info</td>
+          <td>리소스 바인딩 스키마, stage IO, constants</td>
+          <td>layout compatibility checker</td>
+        </tr>
+        <tr>
+          <td>Packaging</td>
+          <td>binary + reflection + metadata</td>
+          <td>엔진 셰이더 패키지</td>
+          <td>checksum, schema version</td>
+        </tr>
+        <tr>
+          <td>Runtime Load</td>
+          <td>패키지</td>
+          <td>GPU native shader handles</td>
+          <td>driver capability check</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>6.3 클래스 청사진</h3>
+    <table>
+      <thead>
+        <tr><th>클래스</th><th>역할</th><th>핵심 데이터</th><th>핵심 정책</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ShaderSourceRepository</code></td>
+          <td>원본 셰이더/인클루드 의존성 추적</td>
+          <td>path graph, hash tree</td>
+          <td>변경 영향도 최소 재빌드</td>
+        </tr>
+        <tr>
+          <td><code>ShaderVariantPolicy</code></td>
+          <td>허용 variant 정의</td>
+          <td>feature matrix, forbidden combos</td>
+          <td>조합 폭발 제한, SKU별 profile</td>
+        </tr>
+        <tr>
+          <td><code>ShaderCompilerService</code></td>
+          <td>API 타깃별 컴파일 orchestration</td>
+          <td>toolchain config, job queue</td>
+          <td>경고/오류 임계치, 재시도</td>
+        </tr>
+        <tr>
+          <td><code>ShaderReflectionDatabase</code></td>
+          <td>리플렉션 메타의 단일 소스</td>
+          <td>resource slots, IO signature</td>
+          <td>layout mismatch 사전 차단</td>
+        </tr>
+        <tr>
+          <td><code>ShaderBinaryCache</code></td>
+          <td>디스크/메모리 바이너리 캐시</td>
+          <td>key->blob, compression meta</td>
+          <td>driver/compiler 버전 기반 분리</td>
+        </tr>
+        <tr>
+          <td><code>ShaderHotReloadCoordinator</code></td>
+          <td>실행 중 교체 트랜잭션</td>
+          <td>pending swap set, rollback snapshot</td>
+          <td>PSO와 원자적 교체</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>6.4 변형 관리 규칙</h3>
+    <ul>
+      <li>Material flag를 성능/품질 tier로 그룹화해 variant 수를 제한.</li>
+      <li>셰이더 키: <code>baseShader + variantMask + targetAPI + compilerProfile + debugLevel</code>.</li>
+      <li>저빈도 variant는 JIT 허용, preload 후보군에서는 제외.</li>
+    </ul>
+
+    <h3>6.5 API별 핵심 포인트</h3>
+    <ul>
+      <li>DX12: DXIL + Shader Cache Session 재사용 경로 확보 <span class="cite">[S21][S22]</span></li>
+      <li>Vulkan: SPIR-V와 shader object/pipeline 조합 전략 분리 <span class="cite">[S16][S17]</span></li>
+      <li>Metal: function constants + library/archive로 생성 비용 완화 <span class="cite">[S34][S35][S37]</span></li>
+    </ul>
+  </section>
+
+  <section id="memory" class="panel">
+    <h2>7. GPU 메모리 할당 시스템 상세 설계</h2>
+    <h3>7.1 목표</h3>
+    <ul>
+      <li>리소스 생성 빈도와 메모리 단편화를 동시에 통제.</li>
+      <li>Sub-Allocation으로 allocator 오버헤드 최소화.</li>
+      <li>Defrag와 Residency를 운영 정책으로 통합.</li>
+    </ul>
+
+    <h3>7.2 API 메모리 모델 대응</h3>
+    <table>
+      <thead>
+        <tr><th>공통 개념</th><th>DX12</th><th>Vulkan</th><th>Metal</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>대형 블록</td>
+          <td>Heap(ID3D12Heap)/Committed</td>
+          <td>VkDeviceMemory</td>
+          <td>MTLHeap</td>
+        </tr>
+        <tr>
+          <td>리소스 바인딩</td>
+          <td>Placed/Reserved/Committed Resource</td>
+          <td>vkBindBufferMemory2 / vkBindImageMemory2</td>
+          <td>heap에서 texture/buffer 생성</td>
+        </tr>
+        <tr>
+          <td>예산/레지던시</td>
+          <td>QueryVideoMemoryInfo + MakeResident/Evict</td>
+          <td>VK_EXT_memory_budget / priority</td>
+          <td>Storage mode + hazard/range 관리</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small cite">[S18][S19][S20][S24][S26][S27][S28][S29][S30][S31][S38][S39]</p>
+
+    <h3>7.3 메모리 클래스 정책 (필수)</h3>
+    <table>
+      <thead>
+        <tr><th>Memory Class</th><th>주 용도</th><th>권장 배치</th><th>Suballoc 전략</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>GPU_LOCAL</td><td>정적 버텍스/인덱스/텍스처</td><td>Device local/private</td><td>Buddy + Slab 혼합</td></tr>
+        <tr><td>UPLOAD</td><td>CPU->GPU 전송 staging</td><td>Host visible/coherent or upload heap</td><td>Linear ring (frame fenced)</td></tr>
+        <tr><td>READBACK</td><td>GPU->CPU readback</td><td>Readback memory</td><td>Linear + pooled chunks</td></tr>
+        <tr><td>TRANSIENT</td><td>프레임 그래프 임시 리소스</td><td>Aliasing 가능한 큰 블록</td><td>Interval coloring + alias planner</td></tr>
+      </tbody>
+    </table>
+
+    <h3>7.4 클래스 청사진</h3>
+    <table>
+      <thead>
+        <tr><th>클래스</th><th>핵심 책임</th><th>핵심 데이터</th><th>핵심 연산</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>GpuMemoryPolicy</code></td>
+          <td>리소스 요청을 memory class로 분류</td>
+          <td>usage->class rules</td>
+          <td>classify(request)</td>
+        </tr>
+        <tr>
+          <td><code>HeapBlockManager</code></td>
+          <td>큰 블록 생성/파기/통계</td>
+          <td>block list, heap type, budget tag</td>
+          <td>createBlock, destroyBlock, getStats</td>
+        </tr>
+        <tr>
+          <td><code>SubAllocatorLinear</code></td>
+          <td>프레임성/스트리밍성 할당</td>
+          <td>head/tail offset, fence timeline</td>
+          <td>allocate, retireFence, reclaim</td>
+        </tr>
+        <tr>
+          <td><code>SubAllocatorBuddy</code></td>
+          <td>중장기 다양한 크기 할당</td>
+          <td>order lists, split/merge tree</td>
+          <td>allocatePow2, free, merge</td>
+        </tr>
+        <tr>
+          <td><code>SubAllocatorTlsfLike</code></td>
+          <td>낮은 단편화 + 빠른 검색</td>
+          <td>two-level free bins</td>
+          <td>allocateBestFit, free, updateBins</td>
+        </tr>
+        <tr>
+          <td><code>AllocationHandleTable</code></td>
+          <td>allocation handle 생명주기/디버그명 관리</td>
+          <td>id->(block,offset,size,generation)</td>
+          <td>createHandle, invalidate, lookup</td>
+        </tr>
+        <tr>
+          <td><code>BudgetAndResidencyController</code></td>
+          <td>예산 모니터링/우선순위/evict 정책</td>
+          <td>budget snapshots, residency queues</td>
+          <td>sampleBudget, trim, promote, evict</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>7.5 Sub-Allocation 의사결정 규칙</h3>
+    <ul>
+      <li>작은 리소스(예: &lt; 1MB)는 기본적으로 suballoc.</li>
+      <li>큰 리소스(예: &gt;= 16MB) 또는 강한 정렬 제약은 dedicated.</li>
+      <li>수명이 매우 짧고 대량 생성되는 리소스는 linear arena로 강제.</li>
+      <li>alias 가능한 transient 리소스는 별도 pool로 분리해 장기 리소스와 단편화 분리.</li>
+    </ul>
+
+    <h3>7.6 권장 임계치 (초기값)</h3>
+    <span class="kpi">External Fragmentation &gt; 25% 지속 120프레임 -> defrag 후보</span>
+    <span class="kpi">Allocation Failure 1회 발생 -> emergency block + 경고</span>
+    <span class="kpi">Budget 사용률 85% 초과 -> 고비용 신규 할당 제한</span>
+  </section>
+
+  <section id="defrag" class="panel alt">
+    <h2>8. Defragmentation 정책/알고리즘/운영</h2>
+    <h3>8.1 Defrag 실행 모델</h3>
+    <table>
+      <thead>
+        <tr><th>모델</th><th>장점</th><th>단점</th><th>권장 사용</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Incremental Online</td><td>프레임 스파이크 억제</td><td>완료까지 오래 걸림</td><td>런타임 기본</td></tr>
+        <tr><td>Loading Screen Batch</td><td>짧은 시간에 큰 정리</td><td>로딩 시간 증가</td><td>씬 전환/부트 시</td></tr>
+        <tr><td>Emergency Compact</td><td>할당 실패 직후 복구</td><td>리스크/스파이크 큼</td><td>최후 수단</td></tr>
+      </tbody>
+    </table>
+
+    <h3>8.2 Defrag 클래스 청사진</h3>
+    <table>
+      <thead>
+        <tr><th>클래스</th><th>역할</th><th>핵심 데이터</th><th>핵심 연산</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>DefragAnalyzer</code></td><td>단편화 측정/이동 대상 후보 산정</td><td>hole map, live allocation map</td><td>scoreFragmentation, buildCandidateList</td></tr>
+        <tr><td><code>DefragMovePlanner</code></td><td>이동 순서/목적지 계획</td><td>move graph, dependency edges</td><td>planMoves, solveConflicts</td></tr>
+        <tr><td><code>DefragCopyScheduler</code></td><td>copy command 스케줄링</td><td>queue assignments, frame budget</td><td>scheduleBudgetedMoves, emitCopyBatches</td></tr>
+        <tr><td><code>DefragRelocationTable</code></td><td>이동 전/후 핸들 주소 재매핑</td><td>old->new allocation map, generation</td><td>publishRelocation, resolveCurrent</td></tr>
+        <tr><td><code>DefragSafetyGate</code></td><td>GPU 사용 중 리소스 이동 안전성 보장</td><td>fence snapshots, in-flight usage bitsets</td><td>canMoveNow, deferMove, finalizeAfterFence</td></tr>
+      </tbody>
+    </table>
+
+    <h3>8.3 실제 이동 절차 (표준)</h3>
+    <ol>
+      <li>대상 allocation 선택: 수명/크기/접근빈도/고정여부 점수화.</li>
+      <li>새 allocation 확보: 동일 memory class + alignment 보장.</li>
+      <li>copy 명령 기록: copy queue 우선, 불가하면 graphics queue.</li>
+      <li>동기화: fence 완료 전 old allocation 유지.</li>
+      <li>핸들 스왑 publish: fence 완료 시점에 relocation table 업데이트.</li>
+      <li>old allocation free: generation 증가 후 반환.</li>
+    </ol>
+
+    <h3>8.4 구현 포인트</h3>
+    <ul>
+      <li><b>계획(Plan)</b>과 <b>실행(Execute)</b> 분리: 계획은 백그라운드, 실행은 렌더 스레드.</li>
+      <li><b>핸들 불변성</b> 유지: 외부는 allocation id를 유지하고 내부 주소만 변경.</li>
+      <li><b>alias/temporary 영역</b>은 별도 defrag 정책(또는 비대상)으로 분리.</li>
+    </ul>
+    <p class="small">VMA/D3D12MA의 defrag 구조는 참조 가치가 높다. <span class="cite">[S42][S43][S44][S45][S46][S47]</span></p>
+  </section>
+
+  <section id="telemetry" class="panel">
+    <h2>9. 운영 텔레메트리와 Fail-Fast 기준</h2>
+    <ul>
+      <li>Descriptor: heap 사용률, frame write 수, stale handle 검출 수</li>
+      <li>PSO: cache hit/miss, compile queue length, frame compile time</li>
+      <li>Shader: variant 개수, compile 실패율, hot-reload 성공률</li>
+      <li>Memory: 클래스별 사용률, 단편화율, alloc fail, defrag 이동량, residency trim 횟수</li>
+    </ul>
+    <table>
+      <thead>
+        <tr><th>이벤트</th><th>Warning</th><th>Error(Fail-Fast)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Descriptor layout mismatch</td><td>없음</td><td>즉시 종료</td></tr>
+        <tr><td>PSO runtime compile on critical path</td><td>기록</td><td>budget 초과 누적 시 종료(테스트모드)</td></tr>
+        <tr><td>Shader reflection mismatch</td><td>없음</td><td>즉시 종료</td></tr>
+        <tr><td>GPU memory allocation fail</td><td>emergency block 시도</td><td>재시도 실패 시 종료</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="roadmap" class="panel alt">
+    <h2>10. 실행 로드맵 (구현 순서)</h2>
+    <h3>Phase 0 - 스키마/키/포맷 고정</h3>
+    <ul>
+      <li>Descriptor schema format</li>
+      <li>PSO key canonical serializer</li>
+      <li>Shader package metadata schema</li>
+      <li>Memory class policy table</li>
+    </ul>
+
+    <h3>Phase 1 - 런타임 최소 경로</h3>
+    <ul>
+      <li>Descriptor persistent/frame allocator</li>
+      <li>PSO cache L1(in-memory)</li>
+      <li>Shader binary load + reflection DB</li>
+      <li>Memory suballoc(linear + buddy)</li>
+    </ul>
+
+    <h3>Phase 2 - 캐시/비동기/운영성</h3>
+    <ul>
+      <li>PSO disk cache + warmup planner</li>
+      <li>Shader compile service + hot reload</li>
+      <li>Budget/residency controller</li>
+      <li>Telemetry 대시보드</li>
+    </ul>
+
+    <h3>Phase 3 - Defrag/최적화</h3>
+    <ul>
+      <li>Incremental defrag planner/executor</li>
+      <li>copy queue 연계 최적화</li>
+      <li>transient alias planner</li>
+      <li>장시간 soak test로 fragmentation 추세 검증</li>
+    </ul>
+  </section>
+
+  <section id="checklist" class="panel">
+    <h2>11. 구현 체크리스트</h2>
+    <ul>
+      <li>Descriptor: 스키마 버전과 레이아웃 해시가 캐시에 포함되는가?</li>
+      <li>Descriptor: frame arena 회수 기준이 fence 완료와 연동되는가?</li>
+      <li>PSO: key serializer가 결정적(deterministic)인가?</li>
+      <li>PSO: frame-critical compile budget 정책이 있는가?</li>
+      <li>Shader: reflection과 binding schema 계약검증이 자동인가?</li>
+      <li>Shader: variant 제한 규칙이 명시되어 있는가?</li>
+      <li>Memory: memory class 분류가 생성 경로에 강제되는가?</li>
+      <li>Defrag: relocation 중 handle 불변성과 안전성(fence)이 보장되는가?</li>
+    </ul>
+  </section>
+
+  <section id="sources" class="panel footnote">
+    <h2>12. 참고 소스 (공식/원문 중심)</h2>
+    <ol>
+      <li id="S1"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/descriptor-heaps-overview">Microsoft - Descriptor Heaps Overview</a></li>
+      <li id="S2"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/creating-descriptor-heaps">Microsoft - Creating Descriptor Heaps</a></li>
+      <li id="S3"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/descriptors">Microsoft - Descriptors</a></li>
+      <li id="S4"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/shader-visible-descriptor-heaps">Microsoft - Shader Visible Descriptor Heaps</a></li>
+      <li id="S5"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12">Microsoft - Managing Graphics Pipeline State in D3D12</a></li>
+      <li id="S6"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12pipelinelibrary">Microsoft - ID3D12PipelineLibrary</a></li>
+      <li id="S7"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_cached_pipeline_state">Microsoft - D3D12_CACHED_PIPELINE_STATE</a></li>
+      <li id="S8"><a href="https://docs.vulkan.org/guide/latest/extensions/VK_EXT_descriptor_buffer.html">Khronos Vulkan Guide - VK_EXT_descriptor_buffer</a></li>
+      <li id="S9"><a href="https://docs.vulkan.org/guide/latest/extensions/VK_EXT_descriptor_indexing.html">Khronos Vulkan Guide - VK_EXT_descriptor_indexing</a></li>
+      <li id="S10"><a href="https://github.khronos.org/Vulkan-Site/features/latest/features/proposals/VK_EXT_descriptor_buffer.html">Khronos - Descriptor Buffer Proposal</a></li>
+      <li id="S11"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdBindDescriptorBuffersEXT.html">Khronos Spec - vkCmdBindDescriptorBuffersEXT</a></li>
+      <li id="S12"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_EXT_graphics_pipeline_library.html">Khronos Spec - VK_EXT_graphics_pipeline_library</a></li>
+      <li id="S13"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_KHR_pipeline_library.html">Khronos Spec - VK_KHR_pipeline_library</a></li>
+      <li id="S14"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VkPipelineCache.html">Khronos Spec - VkPipelineCache</a></li>
+      <li id="S15"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/vkGetPipelineCacheData.html">Khronos Spec - vkGetPipelineCacheData</a></li>
+      <li id="S16"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_EXT_shader_object.html">Khronos Spec - VK_EXT_shader_object</a></li>
+      <li id="S17"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/vkCreateShadersEXT.html">Khronos Spec - vkCreateShadersEXT</a></li>
+      <li id="S18"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12device">Microsoft - ID3D12Device</a></li>
+      <li id="S19"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device-createheap">Microsoft - ID3D12Device::CreateHeap</a></li>
+      <li id="S20"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization">Microsoft - User-mode heap/resource synchronization</a></li>
+      <li id="S21"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device9-createshadercachesession">Microsoft - CreateShaderCacheSession</a></li>
+      <li id="S22"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12shadercachesession">Microsoft - ID3D12ShaderCacheSession</a></li>
+      <li id="S23"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_VERSION_1_4.html">Khronos Spec - VK_VERSION_1_4</a></li>
+      <li id="S24"><a href="https://www.khronos.org/blog/vulkan-1.4-released-and-ready-for-developers">Khronos Blog - Vulkan 1.4</a></li>
+      <li id="S25"><a href="https://developer.apple.com/metal/">Apple Developer - Metal</a></li>
+      <li id="S26"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/vkAllocateMemory.html">Khronos Spec - vkAllocateMemory</a></li>
+      <li id="S27"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VkPhysicalDeviceMemoryProperties.html">Khronos Spec - VkPhysicalDeviceMemoryProperties</a></li>
+      <li id="S28"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_EXT_memory_budget.html">Khronos Spec - VK_EXT_memory_budget</a></li>
+      <li id="S29"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VkPhysicalDeviceMemoryBudgetPropertiesEXT.html">Khronos Spec - VkPhysicalDeviceMemoryBudgetPropertiesEXT</a></li>
+      <li id="S30"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/VK_EXT_memory_priority.html">Khronos Spec - VK_EXT_memory_priority</a></li>
+      <li id="S31"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/vkBindBufferMemory2.html">Khronos Spec - vkBindBufferMemory2</a></li>
+      <li id="S32"><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/residency">Microsoft - D3D12 Residency</a></li>
+      <li id="S33"><a href="https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_4/nf-dxgi1_4-idxgiadapter3-queryvideomemoryinfo">Microsoft - QueryVideoMemoryInfo</a></li>
+      <li id="S34"><a href="https://developer.apple.com/documentation/metal/mtlrenderpipelinestate">Apple - MTLRenderPipelineState</a></li>
+      <li id="S35"><a href="https://developer.apple.com/documentation/metal/shader-library-and-archive-creation">Apple - Shader library and archive creation</a></li>
+      <li id="S36"><a href="https://developer.apple.com/documentation/metal/whats-new-in-metal">Apple - What's New in Metal</a></li>
+      <li id="S37"><a href="https://developer.apple.com/documentation/metal/metal-shader-converter">Apple - Metal Shader Converter</a></li>
+      <li id="S38"><a href="https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/ResourceHeaps/ResourceHeaps.html">Apple - Resource Heaps</a></li>
+      <li id="S39"><a href="https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/FunctionsandLibraries/FunctionsandLibraries.html">Apple - Functions and Libraries</a></li>
+      <li id="S40"><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12device3-enqueuemakeresident">Microsoft - EnqueueMakeResident</a></li>
+      <li id="S41"><a href="https://registry.khronos.org/vulkan/specs/latest/man/html/">Khronos Vulkan API Reference (latest)</a></li>
+      <li id="S42"><a href="https://gpuopen.com/d3d12-memory-allocator/">GPUOpen - D3D12 Memory Allocator</a></li>
+      <li id="S43"><a href="https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/defragmentation.html">D3D12MA - Defragmentation</a></li>
+      <li id="S44"><a href="https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/optimal_allocation.html">D3D12MA - Optimal allocation strategies</a></li>
+      <li id="S45"><a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/defragmentation.html">VMA - Defragmentation</a></li>
+      <li id="S46"><a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/custom_memory_pools.html">VMA - Custom memory pools</a></li>
+      <li id="S47"><a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html">VMA - Usage patterns</a></li>
+    </ol>
+    <p class="small warn">주의: 일부 Apple 문서는 JS 렌더링 기반 페이지이므로 브라우저에서 열어야 전체 내용을 볼 수 있다.</p>
+  </section>
+</main>
+</body>
+</html>

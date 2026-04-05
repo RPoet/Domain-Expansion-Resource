@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>dOORS_2</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity4.deasset</parentAssetPath>
+  <positionX>-79.199463</positionX>
+  <positionY>-0.402740</positionY>
+  <positionZ>-95.047180</positionZ>
+  <rotationPitch>1.570796</rotationPitch>
+  <rotationYaw>1.138360</rotationYaw>
+  <rotationRoll>3.141593</rotationRoll>
+  <scaleX>0.999985</scaleX>
+  <scaleY>0.999985</scaleY>
+  <scaleZ>0.999985</scaleZ>
+</deasset>

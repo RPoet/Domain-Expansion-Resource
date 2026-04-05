@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Manhole2</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity4.deasset</parentAssetPath>
+  <positionX>-526.627563</positionX>
+  <positionY>-2.471291</positionY>
+  <positionZ>-659.485229</positionZ>
+  <rotationPitch>1.570796</rotationPitch>
+  <rotationYaw>-0.864267</rotationYaw>
+  <rotationRoll>-3.141593</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Water_Glass_18</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity3936.deasset</parentAssetPath>
+  <positionX>1172.841553</positionX>
+  <positionY>123.371582</positionY>
+  <positionZ>-283.458832</positionZ>
+  <rotationPitch>0.000000</rotationPitch>
+  <rotationYaw>4.191111</rotationYaw>
+  <rotationRoll>0.000000</rotationRoll>
+  <scaleX>3.624347</scaleX>
+  <scaleY>3.866061</scaleY>
+  <scaleZ>3.624347</scaleZ>
+</deasset>

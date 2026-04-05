@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Beverages_LongTable5</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity2487.deasset</parentAssetPath>
+  <positionX>-946.555542</positionX>
+  <positionY>0.000000</positionY>
+  <positionZ>-571.803162</positionZ>
+  <rotationPitch>0.000000</rotationPitch>
+  <rotationYaw>-3.165575</rotationYaw>
+  <rotationRoll>0.000000</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

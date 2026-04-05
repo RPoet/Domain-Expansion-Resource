@@ -1,0 +1,601 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DirectX 12 Agility Patch Integration Report 2026</title>
+<style>
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --panel2: #f8fbff;
+  --text: #121722;
+  --muted: #48556d;
+  --line: #ccd6e6;
+  --accent: #0055cc;
+  --ok: #0a6a2f;
+  --warn: #8a5a00;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; min-height: 100%; }
+body {
+  margin: 0;
+  background: #f4f7fb;
+  background: var(--bg, #f4f7fb);
+  color: #121722;
+  color: var(--text, #121722);
+  font-family: "Segoe UI", "Noto Sans KR", sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-text-size-adjust: 100%;
+}
+header {
+  padding: 36px 44px 22px;
+  border-bottom: 1px solid #ccd6e6;
+  border-bottom: 1px solid var(--line, #ccd6e6);
+  background: #ffffff;
+}
+h1 { margin: 0 0 10px; font-size: 33px; }
+h2 { margin: 0 0 12px; font-size: 25px; }
+h3 { margin: 20px 0 10px; font-size: 20px; }
+p, li, th, td { color: #121722; color: var(--text, #121722); }
+main {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.panel {
+  background: #ffffff;
+  background: var(--panel, #ffffff);
+  border: 1px solid #ccd6e6;
+  border: 1px solid var(--line, #ccd6e6);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+.panel.alt { background: #f8fbff; background: var(--panel2, #f8fbff); }
+.meta { font-size: 15px; color: #48556d; color: var(--muted, #48556d); }
+.kpi {
+  display: inline-block;
+  border: 1px solid #ccd6e6;
+  border: 1px solid var(--line, #ccd6e6);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 4px 6px 4px 0;
+  background: #edf4ff;
+  font-size: 15px;
+}
+table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 14px;
+  background: #ffffff;
+}
+thead, tbody, tr {
+  width: 100%;
+}
+th, td {
+  border: 1px solid #ccd6e6;
+  border: 1px solid var(--line, #ccd6e6);
+  padding: 9px 10px;
+  vertical-align: top;
+  white-space: normal;
+}
+th {
+  background: #eaf1fd;
+  text-align: left;
+}
+code {
+  color: #003462;
+  background: #eef4ff;
+  border: 1px solid #c8d9ff;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+a {
+  color: #0055cc;
+  color: var(--accent, #0055cc);
+  text-decoration: none;
+}
+a:hover { text-decoration: underline; }
+.small { font-size: 13px; color: #48556d; color: var(--muted, #48556d); }
+.ok { color: #0a6a2f; color: var(--ok, #0a6a2f); font-weight: 600; }
+.warn { color: #8a5a00; color: var(--warn, #8a5a00); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DirectX Agility ?⑥튂 諛섏쁺 由ы룷??(2026-02-22)</h1>
+  <div class="meta">踰붿쐞: DirectX 12 Agility SDK??諛고룷 ?⑥튂 ?꾩껜 ?뺤씤 + ??ぉ蹂??붿쭊 諛섏쁺 ?ъ씤???뺣━</div>
+  <div class="meta">寃利?湲곗?: NuGet ?ㅻ같??踰꾩쟾 ?몃뜳??+ DirectX 怨듭떇 Agility ?ㅼ슫濡쒕뱶 ?섏씠吏 + DirectX-Specs + 愿??怨듭떇 釉붾줈洹?/div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>0. ?붿빟 寃곕줎</h2>
+    <div class="kpi">理쒖떊 Retail: <code>1.618.5</code></div>
+    <div class="kpi">理쒖떊 Preview: <code>1.717.1-preview</code></div>
+    <div class="kpi">Retail ?⑥튂 ?뺤씤 ?? <code>32</code> (1.600.10 ?댄썑)</div>
+    <div class="kpi">Preview ?⑥튂 ?뺤씤 ?? <code>12</code></div>
+    <p>
+      ?꾩옱 ?붿쭊 湲곗??쇰줈??<code>1.618.5</code>瑜?湲곕낯 ?寃잛쑝濡?怨좎젙?섍퀬, <code>1.717.x-preview</code>???ㅽ뿕 釉뚮옖移섏뿉?쒕쭔 遺꾨━ ?댁쁺?섎뒗 寃껋씠 ?덉쟾?⑸땲??
+      ?듭떖 諛섏쁺異뺤? 1) Advanced Shader Delivery(SODB), 2) Tight Alignment, 3) GPU Upload Heap ?뺤콉?? 4) Enhanced Barriers 湲곕컲 ?숆린??洹쒖튃 ?뺣━, 5) Work Graph/SM 6.8~6.9 寃뚯씠?낆엯?덈떎.
+    </p>
+  </section>
+
+  <section class="panel alt">
+    <h2>1. 寃利?諛⑸쾿</h2>
+    <ol>
+      <li>NuGet ?깅줉 ?몃뜳??<code>Microsoft.Direct3D.D3D12</code>)濡?諛고룷??紐⑤뱺 踰꾩쟾??異붿텧???꾨씫 ?щ?瑜?癒쇱? 怨좎젙.</li>
+      <li>DirectX 怨듭떇 Agility Downloads ?섏씠吏?먯꽌 踰꾩쟾蹂?怨듦컻 蹂寃???ぉ(湲곕뒫/踰꾧렇?쎌뒪)??異붿텧.</li>
+      <li>DirectX-Specs ?먮Ц?먯꽌 ?ㅼ젣 API/Feature cap 紐낆묶????ℓ?묓빐 ?붿쭊 諛섏쁺 泥댄겕由ъ뒪???묒꽦.</li>
+      <li>怨듭떇 釉붾줈洹?媛쒕퀎 湲(1.618, 1.716/1.615, 1.717/1.616, 1.614, 1.613, 1.608, 1.610, 1.602, 1.600.10)濡?留λ씫 蹂닿컯.</li>
+    </ol>
+    <p class="small">
+      二쇱쓽: ?쇰? ??由대━???? <code>1.610.1</code>, <code>1.610.2</code>, <code>1.610.5</code>, <code>1.611.0</code>, <code>1.614.1</code>, <code>1.715.1-preview</code>)??      NuGet 諛고룷 ?ъ떎? ?뺤씤?섏?留? 怨듭떇 ?쒕뵫 ?섏씠吏???몃? changelog媛 蹂꾨룄 ?됱쑝濡??쒓났?섏? ?딆뒿?덈떎.
+      ?대떦 ??ぉ? ?쒓린??異붽??앷? ?꾨땲???쒕씪???덉젙???⑥튂?앸줈 痍④툒?섍퀬, ?쇱씤 理쒖떊 patch 怨좎젙 ?뺤콉??沅뚯옣?⑸땲??
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Agility ?꾩껜 ?⑥튂 ?몃깽?좊━ (?꾨씫 ?놁씠 ?뺤씤)</h2>
+    <h3>2.1 Retail Versions (NuGet Published 湲곗?)</h3>
+    <table>
+      <thead>
+        <tr><th>Version</th><th>Published (UTC)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>1.618.5</code></td><td>2025-12-05T19:26:25.3+00:00</td></tr>
+        <tr><td><code>1.618.4</code></td><td>2025-11-26T01:18:44.663+00:00</td></tr>
+        <tr><td><code>1.618.3</code></td><td>2025-11-10T21:28:40.623+00:00</td></tr>
+        <tr><td><code>1.618.2</code></td><td>2025-10-15T18:10:24.103+00:00</td></tr>
+        <tr><td><code>1.618.1</code></td><td>2025-09-25T00:40:25.393+00:00</td></tr>
+        <tr><td><code>1.616.1</code></td><td>2025-06-11T22:57:34.983+00:00</td></tr>
+        <tr><td><code>1.616.0</code></td><td>2025-05-28T16:36:48.507+00:00</td></tr>
+        <tr><td><code>1.615.1</code></td><td>2025-02-13T21:01:00.463+00:00</td></tr>
+        <tr><td><code>1.615.0</code></td><td>2025-01-30T01:32:40.84+00:00</td></tr>
+        <tr><td><code>1.614.1</code></td><td>2024-07-17T06:01:14.303+00:00</td></tr>
+        <tr><td><code>1.614.0</code></td><td>2024-05-14T21:19:24.58+00:00</td></tr>
+        <tr><td><code>1.613.3</code></td><td>2024-04-30T23:59:59.29+00:00</td></tr>
+        <tr><td><code>1.613.2</code></td><td>2024-03-29T23:12:30.78+00:00</td></tr>
+        <tr><td><code>1.613.1</code></td><td>2024-03-19T17:09:57.617+00:00</td></tr>
+        <tr><td><code>1.613.0</code></td><td>2024-03-07T18:07:29.743+00:00</td></tr>
+        <tr><td><code>1.611.2</code></td><td>2023-11-16T20:43:50.78+00:00</td></tr>
+        <tr><td><code>1.611.1</code></td><td>2023-11-01T18:53:28.73+00:00</td></tr>
+        <tr><td><code>1.611.0</code></td><td>2023-10-19T14:45:20.28+00:00</td></tr>
+        <tr><td><code>1.610.5</code></td><td>2023-08-21T22:29:11.853+00:00</td></tr>
+        <tr><td><code>1.610.4</code></td><td>2023-06-26T22:22:39.52+00:00</td></tr>
+        <tr><td><code>1.610.3</code></td><td>2023-05-17T00:15:52.28+00:00</td></tr>
+        <tr><td><code>1.610.2</code></td><td>2023-04-20T20:16:01.377+00:00</td></tr>
+        <tr><td><code>1.610.1</code></td><td>2023-04-17T23:19:02.98+00:00</td></tr>
+        <tr><td><code>1.610.0</code></td><td>2023-04-12T19:36:31.603+00:00</td></tr>
+        <tr><td><code>1.608.3</code></td><td>2023-03-02T22:00:31.993+00:00</td></tr>
+        <tr><td><code>1.608.2</code></td><td>2023-01-03T18:43:30.86+00:00</td></tr>
+        <tr><td><code>1.608.0</code></td><td>2022-11-19T02:20:10.44+00:00</td></tr>
+        <tr><td><code>1.606.4</code></td><td>2022-08-30T21:55:37.493+00:00</td></tr>
+        <tr><td><code>1.606.3</code></td><td>2022-07-14T19:03:28.1+00:00</td></tr>
+        <tr><td><code>1.602.4</code></td><td>2022-06-21T18:59:19.353+00:00</td></tr>
+        <tr><td><code>1.602.0</code></td><td>2022-04-27T17:24:54.067+00:00</td></tr>
+        <tr><td><code>1.600.10</code></td><td>2021-12-09T18:45:02.53+00:00</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2.2 Preview Versions (NuGet Published 湲곗?)</h3>
+    <table>
+      <thead>
+        <tr><th>Version</th><th>Published (UTC)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>1.717.1-preview</code></td><td>2025-06-11T23:25:22.98+00:00</td></tr>
+        <tr><td><code>1.717.0-preview</code></td><td>2025-05-28T16:44:03.237+00:00</td></tr>
+        <tr><td><code>1.716.1-preview</code></td><td>2025-02-13T21:47:41.05+00:00</td></tr>
+        <tr><td><code>1.716.0-preview</code></td><td>2025-01-30T01:34:17.817+00:00</td></tr>
+        <tr><td><code>1.715.1-preview</code></td><td>2024-10-22T23:31:20.523+00:00</td></tr>
+        <tr><td><code>1.715.0-preview</code></td><td>2024-07-17T04:16:55.627+00:00</td></tr>
+        <tr><td><code>1.714.0-preview</code></td><td>2024-05-29T17:03:58.737+00:00</td></tr>
+        <tr><td><code>1.711.3-preview</code></td><td>2023-06-22T19:00:15.987+00:00</td></tr>
+        <tr><td><code>1.710.0-preview</code></td><td>2023-03-30T19:04:10.94+00:00</td></tr>
+        <tr><td><code>1.706.4-preview</code></td><td>2022-08-30T21:56:36.403+00:00</td></tr>
+        <tr><td><code>1.706.3-preview</code></td><td>2022-07-14T19:12:50.763+00:00</td></tr>
+        <tr><td><code>1.700.10-preview</code></td><td>2021-12-08T04:32:04.547+00:00</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel alt">
+    <h2>3. Retail 踰꾩쟾蹂??붿쭊 諛섏쁺 ?ъ씤??/h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 10%;">Version</th>
+          <th style="width: 31%;">怨듭떇 蹂寃???ぉ (?붿빟)</th>
+          <th style="width: 45%;">?붿쭊 諛섏쁺 ?ъ씤??/th>
+          <th style="width: 14%;">沅뚯옣</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>1.618.5</code></td>
+          <td>Pipeline library ?숆린???뚭? 蹂듭썝, RTAS in reserved buffer ?덉슜, SODB compiler 異쒕젰 蹂댁젙</td>
+          <td>
+            PSO cache 濡쒕뱶 寃쎈줈?먯꽌 ?꾩떆 吏곷젹???뚰뵾 肄붾뱶 ?쒓굅 寃??<br />
+            DXR 媛?띻뎄議?由ъ냼??allocator?먯꽌 reserved buffer 寃쎈줈瑜?怨듭떇 吏??寃쎈줈濡??밴꺽.<br />
+            SODB 鍮뚮뱶 ?④퀎???쐓tate object 0媛?+ PSO留?議댁옱??耳?댁뒪 ?뚯뒪??異붽?.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.618.4</code></td>
+          <td>AddToStateObject ?ъ궗??DXIL ?쇱씠釉뚮윭由??ㅽ뙣 ?섏젙, Simultaneous-access texture validation ?섏젙</td>
+          <td>
+            RT pipeline incremental build(<code>AddToStateObject</code>)瑜??곕뒗 寃쎌슦 ?쇱씤 湲곗? 理쒖냼 ?⑥튂 踰꾩쟾 ?곹뼢.<br />
+            debug validation ?듭? ?고쉶 肄붾뱶瑜??④꺼?⑤떎硫??쒓굅 ?꾨낫.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.618.3</code></td>
+          <td>RTAS state validation ?뚭? ?섏젙, compute/work graph dispatch validation ?ㅻ쪟 ?섏젙, video command debug-layer ?ㅽ뙣 ?섏젙</td>
+          <td>
+            Validation fail-fast 湲곕컲 CI?먯꽌 false positive 遺꾨━ 湲곗? ?낅뜲?댄듃.<br />
+            Work Graph dispatch grid limit ?먯껜 寃利?濡쒖쭅???덈떎硫?spec 媛?<code>2^24-1</code>) 湲곗??쇰줈 ?ш???
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.618.2</code></td>
+          <td>SODB capture enable, <code>ID3D12StateObjectDatabase</code>, <code>D3D12StateObjectCompiler merge</code></td>
+          <td>
+            Shader/Pipeline 鍮뚮뱶 ?뚯씠?꾨씪?몄뿉 SODB ?곗텧臾??앹꽦 ?④퀎瑜?怨듭떇 stage濡?異붽?.<br />
+            ?붿쭊 startup ?④퀎???쏶ODB 濡쒕뱶 ?ㅽ뙣 fallback(湲곗〈 PSO ?앹꽦)??遺꾧린 怨좎젙.<br />
+            SODB version key???쒕씪?대쾭/SDK/?붿쭊?곗씠?뷀빐?쒕? ?④퍡 ?ы븿.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.618.1</code></td>
+          <td>Advanced Shader Delivery, Application Specific Driver State, Video Encode ?뺤옣, RecreateAt GPUVA, Tight Alignment</td>
+          <td>
+            ?고???capability ?덉씠?댁뿉 ?꾨옒 ?뚮옒洹몃? 紐낆떆 異붽?: shader delivery/SODB, driver state, recreate-at, tight alignment.<br />
+            <code>D3D12_RESOURCE_FLAG_USE_TIGHT_ALIGNMENT</code> ?쒖꽦???뺤콉??踰꾪띁 ?좏삎蹂??μ닔紐??⑥닔紐?濡?遺꾨━.<br />
+            Tooling 紐⑤뱶?먯꽌留?Application Specific Driver State 罹≪쿂 寃쎈줈 ?덉슜.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.616.1</code></td>
+          <td>Enhanced Barrier debug/GBV ?섏젙, <code>D3D12ExperimentalShaderModels</code> ?덉슜 踰꾧렇 ?섏젙</td>
+          <td>
+            SM 6.9 ?ъ슜 ?덉슜 議곌굔??preview 怨꾩뿴(<code>1.717.x</code>)濡?紐낇솗??寃뚯씠??<br />
+            ?붾쾭洹??덉씠?닿? 耳쒖쭊 ?곹깭??barrier validation CI瑜?蹂꾨룄 ?좎?.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.616.0</code></td>
+          <td>Opacity Micromap, Tiled Resource Tier 4</td>
+          <td>
+            DXR 寃쎈줈??OMM 吏???щ? capability 異붽? 諛?material path 遺꾧린 ?ㅺ퀎.<br />
+            VT/Streaming 寃쎈줈?먯꽌 Tier4 tiled ?쒖빟 ?꾪솕 媛?μ꽦 寃??
+          </td>
+          <td><span class="warn">?좏깮</span></td>
+        </tr>
+        <tr>
+          <td><code>1.615.1</code></td>
+          <td>Placed resource init validation bug/GBV crash fix</td>
+          <td>
+            tight alignment ?ㅽ뿕 ??寃利??≪쓬 媛먯냼??理쒖냼 ?⑥튂濡??ъ슜.<br />
+            allocator ?⑥쐞 ?뚯뒪?몄뿉??placed resource 珥덇린 ?곹깭 耳?댁뒪 蹂닿컯.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.615.0</code></td>
+          <td>Shader hash bypass retail 怨듭떇??/td>
+          <td>
+            ?곗씠??罹먯떆 ?뺤콉???쏺alidator hash strict / bypass??2紐⑤뱶濡??ㅺ퀎.<br />
+            shipping build?먮뒗 ?덉쟾 紐⑤뱶 湲곕낯媛? ?ㅽ뿕/?щ궡 benchmark??bypass ?듭뀡 ?몄텧.
+          </td>
+          <td><span class="warn">?좏깮</span></td>
+        </tr>
+        <tr>
+          <td><code>1.614.1</code></td>
+          <td>NuGet 諛고룷 ?뺤씤?? ?쒕뵫 ?섏씠吏 ?몃? changelog ??誘몃끂異?/td>
+          <td>
+            1.614 ?쇱씤 ?ъ슜 ??<code>1.614.1</code> 怨좎젙.<br />
+            湲곕뒫???꾨땶 ?덉젙???⑥튂濡?媛꾩＜?섍퀬 ?뚭????곗꽑.
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.614.0</code></td>
+          <td><code>R9G9B9E5_SHAREDEXP</code> RTV/UAV 吏??/td>
+          <td>
+            format capability ?뚯씠釉붿뿉 R9G9B9E5 renderable/uav 吏???뚮옒洹?異붽?.<br />
+            HDR path??以묎컙 踰꾪띁 ?щ㎎ ?꾨낫濡?異붽?(?덉쭏/???룺 ?몃젅?대뱶?ㅽ봽 ?먭?).
+          </td>
+          <td><span class="warn">?좏깮</span></td>
+        </tr>
+        <tr>
+          <td><code>1.613.3~1.613.1</code></td>
+          <td>1.613.0 湲곕컲 湲곕뒫 ?좎? + generic program/work graph 愿??validation/?명솚???섏젙</td>
+          <td>
+            Work Graph/Generic Program ?ㅽ뿕 ??理쒖냼 <code>1.613.3</code> ?댁긽 ?ъ슜.<br />
+            state object association/ExecuteIndirect validation 湲곕?媛??ъ젙??
+          </td>
+          <td><span class="ok">利됱떆</span></td>
+        </tr>
+        <tr>
+          <td><code>1.613.0</code></td>
+          <td>Work Graphs, SM 6.8, GPU Upload Heaps, Incrementing Constant in ExecuteIndirect, Generic Programs</td>
+          <td>
+            RenderBackend capability??<code>WorkGraphsTier</code>, GPU upload heap 吏?먭컪, SM ?덈꺼???쒖? ?꾨뱶濡?怨좎젙.<br />
+            command abstraction??<code>SetProgram</code>, <code>DispatchGraph</code> ?뺤옣 ?щ’ ?뺣낫.<br />
+            GPU upload heap ?ъ슜 ??VRAM budget 湲곕컲 fallback ?뺤콉 ?꾩닔.
+          </td>
+          <td><span class="warn">以묎린</span></td>
+        </tr>
+        <tr>
+          <td><code>1.611.2~1.611.0</code></td>
+          <td>AV1 encode, enhanced barrier/validation ?덉젙??/td>
+          <td>
+            ?곸긽 ?뚯씠?꾨씪?몄씠 ?녿떎硫?low priority.<br />
+            barrier 踰덉뿭 怨꾩링 ?덉젙???⑥튂媛 ?ы븿?섎?濡?1.613 ?댁쟾 ?쇱씤???좎????밸퀎???댁쑀媛 ?놁쑝硫??곸쐞 踰꾩쟾 沅뚯옣.
+          </td>
+          <td><span class="warn">??쓬</span></td>
+        </tr>
+        <tr>
+          <td><code>1.610.5~1.610.0</code></td>
+          <td>RenderPass 媛쒖꽑, aliasing barrier ?뚭? 蹂댁젙 ?ы븿(?몃???1.610.3/1.610.4 以묒떖 怨듦컻)</td>
+          <td>
+            ???湲곕컲 GPU ??묒쓣 ?꾪븳 RenderPass 紐낆떆???붽뎄瑜?諛섏쁺?좎? 寃??<br />
+            aliasing barrier translation ?고쉶 肄붾뱶 議댁옱 ???쒓굅 ?꾨낫 ?먭?.
+          </td>
+          <td><span class="warn">??쓬</span></td>
+        </tr>
+        <tr>
+          <td><code>1.608.3~1.608.2</code></td>
+          <td>Enhanced Barriers validation/hotfix</td>
+          <td>
+            enhanced barrier ?꾩엯 珥덈컲??諛쒖깮??debug/validation ?≪쓬 ?⑥튂 ?쇱씤.<br />
+            ?꾩옱 ?쒖젏 ?좉퇋 ?꾩엯? ?곸쐞 ?쇱씤(1.618.x)?먯꽌 吏꾪뻾?섎뒗 寃껋씠 ?덉쟾.
+          </td>
+          <td><span class="warn">李멸퀬</span></td>
+        </tr>
+        <tr>
+          <td><code>1.608.0</code></td>
+          <td>Enhanced Barriers retail 怨듦컻</td>
+          <td>
+            legacy <code>ResourceBarrier</code> 以묒떖 肄붾뱶?먯꽌 ?쏣nhanced barrier ?ㅼ씠?곕툕 ?쒗쁽?앹쑝濡??댄뻾 ??湲곗???<br />
+            ?대? 異붿긽?붾뒗 sync/access/layout 遺꾨━ 紐⑤뜽??媛뺤젣.
+          </td>
+          <td><span class="ok">?듭떖</span></td>
+        </tr>
+        <tr>
+          <td><code>1.606.4~1.606.3</code></td>
+          <td>SM 6.7 怨듦컻 + WARP ?덉젙??/td>
+          <td>
+            shader compile target 理쒖냼??寃곗젙 ??李멸퀬 ?쇱씤.<br />
+            WARP 湲곕컲 test ?섍꼍 ?댁쁺 ??1.606.4 ?댁긽 沅뚯옣.
+          </td>
+          <td><span class="warn">李멸퀬</span></td>
+        </tr>
+        <tr>
+          <td><code>1.602.4~1.602.0</code></td>
+          <td>copy alignment ?꾪솕, ?띿뒪泥?蹂듭궗 李⑥썝 洹쒖튃, validation/GBV ?덉젙??/td>
+          <td>
+            copy command ?좏슚??議곌굔??怨쇰룄?섍쾶 媛뺤젣?섎뒗 ?붿쭊 肄붾뱶媛 ?덉쑝硫??꾪솕 媛??<br />
+            ?? ?깅뒫 理쒖쟻?먯? ?ъ쟾???뺣젹??copy?????덉쑝誘濡?policy 遺꾨━ ?꾩슂.
+          </td>
+          <td><span class="warn">李멸퀬</span></td>
+        </tr>
+        <tr>
+          <td><code>1.600.10</code></td>
+          <td>DXR state object multithread creation crash fix</td>
+          <td>
+            ??궗?곸쑝濡?DXR 硫?곗뒪?덈뱶 ?앹꽦 ?덉젙???댁뒋 湲곗???<br />
+            理쒖떊 ?쇱씤 ?ъ슜 ??蹂꾨룄 ???遺덊븘?뷀븯吏留? ?뚭? ?뚯뒪????ぉ? ?좎? 沅뚯옣.
+          </td>
+          <td><span class="warn">李멸퀬</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>4. Preview ?몃옓 諛섏쁺 ?ъ씤??/h2>
+    <table>
+      <thead>
+        <tr><th style="width: 15%;">Preview</th><th style="width: 32%;">二쇱슂 ?댁슜</th><th style="width: 53%;">?붿쭊 ?곸슜 媛?대뱶</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>1.717.1/1.717.0</code></td>
+          <td>SM 6.9 preview, Cooperative Vectors, SER, RayQuery+OMM(?뺤옣), Video encode ?뺤옣</td>
+          <td>
+            ?ㅽ뿕 釉뚮옖移??쒖젙?쇰줈 shader model 6.9 path 遺꾨━.<br />
+            ?고???capability + shader permutation key??<code>SM6_9</code> 蹂꾨룄 異?異붽?.<br />
+            shipping 湲곕낯 寃쎈줈?먮뒗 誘몃끂異?
+          </td>
+        </tr>
+        <tr>
+          <td><code>1.716.1/1.716.0</code></td>
+          <td>Tight Alignment, RecreateAt GPUVA, Application Specific Driver State, Video Encode ?뺤옣(preview)</td>
+          <td>
+            1.618?먯꽌 retail ?밴꺽??湲곕뒫???ъ쟾 寃利??쇱씤.<br />
+            ?꾩옱??preview 怨좎쑀 媛移섎낫???쐒etail ?댄뻾 ???뚭? ?곗씠?겸??⑸룄濡?李멸퀬.
+          </td>
+        </tr>
+        <tr>
+          <td><code>1.715.1/1.715.0</code></td>
+          <td>Mesh nodes in Work Graphs, DirectSR preview ?좎?</td>
+          <td>
+            Work Graph 湲곕컲 洹몃옒???몃뱶 ?ㅽ뿕? 媛?ν븯?? ?꾨줈?뺤뀡 怨좎젙? 蹂대쪟.<br />
+            湲곕뒫 ?뚮옒洹?+ 肄섑뀗痢??뚯씠?꾨씪??遺꾧린 鍮꾩슜????
+          </td>
+        </tr>
+        <tr>
+          <td><code>1.714.0</code></td>
+          <td>DirectSR preview</td>
+          <td>?낆뒪耳?쇰쭅 ?쒖뒪?쒖쓣 紐⑤뱢?뺤쑝濡??ㅺ퀎???뚮쭔 梨꾪깮 寃?? 肄붿뼱 ?뚮뜑???곗꽑?쒖쐞?먯꽌???꾩닚??</td>
+        </tr>
+        <tr>
+          <td><code>1.711.3</code></td>
+          <td>Work Graphs/Wave Matrix/AV1 encode preview 臾띠쓬</td>
+          <td>?꾩옱??retail(1.613+, 1.611+)濡??泥?媛?? historical 李멸퀬??</td>
+        </tr>
+        <tr>
+          <td><code>1.710.0</code></td>
+          <td>GPU Upload Heap, non-normalized sampling preview</td>
+          <td>GPU Upload Heap ?뺤콉 ?ㅺ퀎 李멸퀬. ?ㅼ젣 shipping 湲곗?? 1.613+/1.618+ cap 湲곗??쇰줈 ?뺤젙.</td>
+        </tr>
+        <tr>
+          <td><code>1.706.x/1.700.10</code></td>
+          <td>Enhanced Barriers/SM6.7/Video encode 珥덇린 preview</td>
+          <td>?꾩옱???꾩엯 湲곗? ?꾨떂. feature evolution ?댄빐???덊띁?곗뒪.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel alt">
+    <h2>5. 湲곕뒫蹂?援ы쁽 泥댄겕由ъ뒪??(?붿쭊 諛섏쁺 湲곗?)</h2>
+    <h3>5.1 Agility 遺?몄뒪?몃옪/踰꾩쟾 ?</h3>
+    <ol>
+      <li><code>D3D12SDKVersion</code>, <code>D3D12SDKPath</code> export瑜??ㅽ뻾 ?뚯씪??媛뺤젣.</li>
+      <li>?고????쒖옉 濡쒓렇??<code>requested_sdk</code>, <code>loaded_d3d12core_version</code>, <code>sdk_path</code> 援ъ“??異쒕젰.</li>
+      <li>CI?먯꽌 sdk mismatch瑜?利됱떆 ?ㅽ뙣 泥섎━.</li>
+    </ol>
+
+    <h3>5.2 Capability ?덉씠???쒖???/h3>
+    <ol>
+      <li><code>RenderBackendCapabilities</code>??理쒖냼 ?꾨뱶 異붽?: enhanced barriers, GPU upload heap, work graphs tier, tight alignment tier, R9G9B9E5 RTV/UAV, SODB, recreate-at, app-driver-state.</li>
+      <li>媛?湲곕뒫? ?쒖??먯뿬遺 + 沅뚯옣 ?ъ슜?щ?(policy)?앸? 遺꾨━.</li>
+      <li>湲곕뒫 ?ъ슜 ??諛섎뱶??<code>CheckFeatureSupport</code> 湲곕컲 寃뚯씠??</li>
+    </ol>
+
+    <h3>5.3 Barrier/Command abstraction</h3>
+    <ol>
+      <li>?대? barrier 紐⑤뜽??<code>Sync / Access / Layout</code> 3異뺤쑝濡??ъ젙??</li>
+      <li>legacy state 湲곕컲 肄붾뱶??shim?쇰줈 ?④린怨??좉퇋 寃쎈줈??enhanced-first濡?援ъ텞.</li>
+      <li>debug layer 寃쎄퀬瑜?fail-fast濡?泥섎━?섎뒗 ?뚯뒪??紐⑤뱶 ?좎?.</li>
+    </ol>
+
+    <h3>5.4 Shader/PSO/SODB ?뚯씠?꾨씪??/h3>
+    <ol>
+      <li>SODB ?앹꽦 ?④퀎瑜?鍮뚮뱶 ?뚯씠?꾨씪?몄뿉 怨좎젙?섍퀬, 濡쒕뱶 ?ㅽ뙣 fallback 寃쎈줈瑜?紐낆떆.</li>
+      <li>PSO cache key??SDK minor/driver/compiler hash瑜??ы븿.</li>
+      <li>shader hash bypass??shipping 湲곕낯 off, ?ㅽ뿕 on ?뺤콉 ?좎?.</li>
+    </ol>
+
+    <h3>5.5 硫붾え由??낅줈??寃쎈줈</h3>
+    <ol>
+      <li>Tight Alignment???묒? buffer 怨꾩뿴 ?곗꽑 ?곸슜, ?ㅽ뙣 ??湲곗〈 ?뺣젹 fallback.</li>
+      <li>GPU upload heap? budget-aware ?뺤콉(<code>QueryVideoMemoryInfo</code>)怨??④퍡 ?ъ슜.</li>
+      <li>?낅줈??寃쎈줈瑜??쐓taging copy / GPU upload heap direct??2?꾨왂?쇰줈 紐낆떆 遺꾨━.</li>
+    </ol>
+
+    <h3>5.6 DXR/Tooling ?뱁솕</h3>
+    <ol>
+      <li>OMM/SER? DXR 湲곕뒫 寃뚯씠???섏뿉留??몄텧.</li>
+      <li>RecreateAt GPUVA, Application Specific Driver State??tooling path?먯꽌留??쒖꽦??</li>
+      <li>AddToStateObject 以묒떖 寃쎈줈??理쒖냼 1.618.4 ?댁긽 媛??</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <h2>6. 吏湲??붿쭊??諛붾줈 諛섏쁺???곗꽑?쒖쐞</h2>
+    <ol>
+      <li><span class="ok">P0</span> <code>1.618.5</code> 怨좎젙 + startup 援ъ“??濡쒓렇??SDK 濡쒕뱶 ?뺣낫 怨좎젙.</li>
+      <li><span class="ok">P0</span> Capability 援ъ“ ?뺤옣(EnhancedBarrier/GPUUpload/TightAlignment/WorkGraphs/SODB ?뚮옒洹?.</li>
+      <li><span class="ok">P0</span> SODB(Advanced Shader Delivery) ?섏슜???꾪븳 Shader/PSO 罹먯떆 ??踰꾩쟾 泥닿퀎 ?ъ젙??</li>
+      <li><span class="warn">P1</span> Tight Alignment? GPU Upload Heap ?뺤콉??allocator + uploader ?뺤콉 遺꾨━).</li>
+      <li><span class="warn">P1</span> Enhanced barrier 以묒떖 ?명꽣?섏씠???뺣━(legacy shim 異뺤냼).</li>
+      <li><span class="warn">P2</span> Work Graph/SM6.9 preview ?몃옓? 蹂꾨룄 ?ㅽ뿕 ?뚮옒洹몃줈 ?좎?.</li>
+    </ol>
+  </section>
+
+  <section class="panel alt">
+    <h2>7. ?뚭? ?뚯뒪????ぉ (?꾩닔)</h2>
+    <table>
+      <thead>
+        <tr><th>?뚯뒪??/th><th>紐⑺몴</th><th>?ㅽ뙣 湲곗?</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Agility bootstrap 寃利?/td>
+          <td><code>D3D12SDKVersion</code>/<code>D3D12SDKPath</code> mismatch 議곌린 寃異?/td>
+          <td>濡쒕뜑 ?ㅻ쪟, SDK 踰꾩쟾 遺덉씪移? System32 fallback 諛쒖깮</td>
+        </tr>
+        <tr>
+          <td>Enhanced barrier validation pack</td>
+          <td>sync/access/layout ?꾪솚 ?뺥솗??寃利?/td>
+          <td>debug layer warning ?댁긽 諛쒖깮</td>
+        </tr>
+        <tr>
+          <td>PSO/SODB fallback test</td>
+          <td>SODB ?좊Т/?먯긽 ?곹솴?먯꽌 deterministic fallback</td>
+          <td>?뚯씠?꾨씪???앹꽦 ?ㅽ뙣, 罹먯떆 遺덉씪移? ?щ옒??/td>
+        </tr>
+        <tr>
+          <td>Tight alignment allocator test</td>
+          <td>?묒? 由ъ냼??????좊떦?먯꽌 硫붾え由??⑥쑉/?뺥빀??寃利?/td>
+          <td>E_INVALIDARG, ?ㅼ젙???묎렐, allocator leak</td>
+        </tr>
+        <tr>
+          <td>GPU upload heap stress</td>
+          <td>budget 珥덇낵 fallback/?깅뒫?댄솕 寃쎄퀎 寃利?/td>
+          <td>VRAM thrash, ?ы븳 ?꾨젅??????ㅽ뙆?댄겕, ?곗씠??遺덉씪移?/td>
+        </tr>
+        <tr>
+          <td>DXR AddToStateObject regression</td>
+          <td>1.618.4+ ?덉젙??蹂댁옣 ?뺤씤</td>
+          <td>?ъ궗??DXIL library 寃쎈줈 ?ㅽ뙣</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="sources">
+    <h2>8. Sources</h2>
+    <ol>
+      <li><a href="https://devblogs.microsoft.com/directx/directx12agility/">DirectX 12 Agility SDK Downloads (official landing page)</a></li>
+      <li><a href="https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/index.json">NuGet package versions (Microsoft.Direct3D.D3D12)</a></li>
+      <li><a href="https://api.nuget.org/v3/registration5-gz-semver2/microsoft.direct3d.d3d12/index.json">NuGet registration index (published timestamps)</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-618/">Agility SDK 1.618: Advanced Shader Delivery</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agilitysdk-1-716-0-preview-and-1-615-retail/">AgilitySDK 1.716.0-preview and 1.615-retail</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-717-preview-and-1-616-retail/">Agility SDK 1.717-preview and 1.616-retail</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-614-0/">Agility SDK 1.614.0</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-613-0/">Agility SDK 1.613.3 / 1.613 line</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-610-0-renderpass-and-minor-vulkan-compatibility-improvements/">Agility SDK 1.610.3</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-608-0/">Agility SDK 1.608.0</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/shader-model-6-7/">Agility SDK 1.606.3 / Shader Model 6.7</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-602-0/">Agility SDK 1.602.0</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-602-4/">Agility SDK 1.602.4</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/agility-sdk-1-600-10-minor-bugfix-release/">Agility SDK 1.600.10</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/first-agility-sdk-preview/">Agility SDK 1.700.10-preview</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/preview-agility-sdk-1-706-3-preview-sm-6-7-enhanced-barriers-and-more/">Agility SDK 1.706.3-preview</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/preview-agility-sdk-1-710-0/">Agility SDK 1.710.0-preview</a></li>
+      <li><a href="https://devblogs.microsoft.com/directx/gettingstarted-dx12agility/">Getting Started with the Agility SDK</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/D3D12EnhancedBarriers.md">DirectX-Specs: D3D12 Enhanced Barriers</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/D3D12GPUUploadHeaps.md">DirectX-Specs: D3D12 GPU Upload Heaps</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/D3D12TightPlacedResourceAlignment.md">DirectX-Specs: Tight Placed Resource Alignment</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/WorkGraphs.md">DirectX-Specs: Work Graphs</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/HLSL_ShaderModel6_8.md">DirectX-Specs: Shader Model 6.8</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/StateObjectDatabase.md">DirectX-Specs: State Object Database</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/Application_Specific_Driver_State_v0_07.md">DirectX-Specs: Application Specific Driver State</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/RecreateAtGpuva-public.md">DirectX-Specs: Recreate At GPUVA</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/D3D12R9G9B9E5Format.md">DirectX-Specs: R9G9B9E5 format support</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/ShaderCacheRegistrationAPI.md">DirectX-Specs: Shader Cache Registration API</a></li>
+      <li><a href="https://raw.githubusercontent.com/microsoft/DirectX-Specs/master/d3d/D3D12RuntimeBypass.md">DirectX-Specs: D3D12 Runtime Bypass</a></li>
+    </ol>
+    <p class="small">
+      ?묒꽦 ?쒖젏 湲곗?(2026-02-22)?먯꽌 ?뺤씤 媛?ν븳 怨듭떇 ?뚯뒪留??ъ슜?덉뒿?덈떎. ?꾨씫 changelog媛 ?덈뒗 ??由대━?ㅻ뒗 NuGet 諛고룷 議댁옱瑜?湲곗??쇰줈 紐⑸줉?뷀뻽?듬땲??
+    </p>
+  </section>
+</main>
+</body>
+</html>

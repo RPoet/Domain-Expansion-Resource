@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Bistro_Research_Exterior_Paris_Building_01_paris_building_01_bottom_71</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity4.deasset</parentAssetPath>
+  <positionX>1043.770508</positionX>
+  <positionY>187.613403</positionY>
+  <positionZ>-4278.718262</positionZ>
+  <rotationPitch>1.115889</rotationPitch>
+  <rotationYaw>0.106618</rotationYaw>
+  <rotationRoll>2.535617</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

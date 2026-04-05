@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Ice2</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity2541.deasset</parentAssetPath>
+  <positionX>-0.104359</positionX>
+  <positionY>0.187265</positionY>
+  <positionZ>0.490324</positionZ>
+  <rotationPitch>-0.201209</rotationPitch>
+  <rotationYaw>0.647611</rotationYaw>
+  <rotationRoll>0.007417</rotationRoll>
+  <scaleX>0.566962</scaleX>
+  <scaleY>0.532865</scaleY>
+  <scaleZ>0.565530</scaleZ>
+</deasset>

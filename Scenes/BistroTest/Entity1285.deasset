@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>Lantern_Wind_25</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity4.deasset</parentAssetPath>
+  <positionX>726.147522</positionX>
+  <positionY>316.825012</positionY>
+  <positionZ>415.791748</positionZ>
+  <rotationPitch>-1.512597</rotationPitch>
+  <rotationYaw>-0.383585</rotationYaw>
+  <rotationRoll>-0.154188</rotationRoll>
+  <scaleX>1.000000</scaleX>
+  <scaleY>1.000000</scaleY>
+  <scaleZ>1.000000</scaleZ>
+</deasset>

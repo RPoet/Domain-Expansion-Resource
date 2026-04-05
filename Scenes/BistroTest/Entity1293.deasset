@@ -1,0 +1,16 @@
+<deasset type="PlaceableEntity">
+  <guid></guid>
+  <name>StringLight_Wind_15</name>
+  <hasBinary>0</hasBinary>
+  <active>1</active>
+  <parentAssetPath>Scenes/BistroTest/Entity4.deasset</parentAssetPath>
+  <positionX>-249.161545</positionX>
+  <positionY>532.409485</positionY>
+  <positionZ>625.466492</positionZ>
+  <rotationPitch>-1.644834</rotationPitch>
+  <rotationYaw>-0.610556</rotationYaw>
+  <rotationRoll>-0.098337</rotationRoll>
+  <scaleX>1.087054</scaleX>
+  <scaleY>1.111631</scaleY>
+  <scaleZ>1.107462</scaleZ>
+</deasset>
